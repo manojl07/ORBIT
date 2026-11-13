@@ -460,7 +460,7 @@ const ChatWindow = ({ conversation, onBack }) => {
    */
 
   return (
-    <div className="flex h-full min-w-0 flex-col bg-black">
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-black">
 
       {/* CHAT HEADER */}
       <header className="flex h-[72px] shrink-0 items-center justify-between border-b border-zinc-800 px-3 sm:px-5">
@@ -542,8 +542,7 @@ const ChatWindow = ({ conversation, onBack }) => {
       <div
         ref={messagesContainerRef}
         onScroll={handleMessagesScroll}
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-5 sm:px-6"
-      >
+        className="chat-scrollbar flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain px-3 py-5 sm:px-6" >
         {isLoading ? (
           <div className="flex flex-1 items-center justify-center">
             <div className="h-6 w-6 animate-spin rounded-full border-2 border-zinc-700 border-t-white" />

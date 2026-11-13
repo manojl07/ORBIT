@@ -43,3 +43,31 @@
     display: none;
   }
 }
+
+/* ======================================
+   ORBIT CHAT SCROLLBAR
+====================================== */
+
+.chat-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #3f3f46 #09090b;
+}
+
+/* Chrome, Edge, Safari */
+.chat-scrollbar::-webkit-scrollbar {
+  width: 7px;
+}
+
+.chat-scrollbar::-webkit-scrollbar-track {
+  background: #09090b;
+}
+
+.chat-scrollbar::-webkit-scrollbar-thumb {
+  background: #3f3f46;
+  border: 2px solid #09090b;
+  border-radius: 999px;
+}
+
+.chat-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #52525b;
+}

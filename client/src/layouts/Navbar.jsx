@@ -59,7 +59,7 @@ const Navbar = ({ onOpenModal }) => {
   };
 
   return (
-    <nav className="sticky top-0 z-100 w-full border-b border-zinc-800/70 bg-black">
+    <nav className="relative z-100 w-full shrink-0 border-b border-zinc-800/70 bg-black">
       <div
         className="
           mx-auto flex h-16 max-w-6xl items-center justify-between

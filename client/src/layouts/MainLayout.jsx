@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 
@@ -9,7 +10,8 @@ const MainLayout = ({ children }) => {
   const [isOpen, setIsOpen] = useState(false);
   const { pathname } = useLocation();
 
-  // Start each route at the top of the page.
+  const isMessagesPage = pathname.startsWith("/messages");
+
   useEffect(() => {
     window.scrollTo({
       top: 0,
@@ -19,20 +21,34 @@ const MainLayout = ({ children }) => {
   }, [pathname]);
 
   return (
-    <>
+    <div
+      className={
+        isMessagesPage
+          ? "flex h-dvh flex-col overflow-hidden bg-black"
+          : "min-h-dvh"
+      }
+    >
       <Navbar onOpenModal={() => setIsOpen(true)} />
 
-      <MobileBottomNav
-        onOpenModal={() => setIsOpen(true)}
-      />
+      {!isMessagesPage && (
+        <MobileBottomNav onOpenModal={() => setIsOpen(true)} />
+      )}
+
+      <main
+        className={
+          isMessagesPage
+            ? "min-h-0 flex-1 overflow-hidden"
+            : ""
+        }
+      >
+        {children}
+      </main>
 
       <CreatePostModal
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
       />
-
-      {children}
-    </>
+    </div>
   );
 };
 
