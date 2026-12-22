@@ -2,6 +2,10 @@ const User = require("../models/user.model");
 const Post = require("../models/post.model");
 const ApiError = require("../utils/ApiError");
 
+const { randomUUID } = require("crypto");
+const { createNotification, deleteUnreadFollowNotification, } = require("./notification.service");
+const { emitNewNotification } = require("../socket/notification.socket");
+
 /* =====================================================
    SANITIZE USER PROFILE
 ===================================================== */
@@ -86,13 +90,15 @@ const checkUsername = async ({ username, currentUserId, }) => {
 /* =====================================================
    FOLLOW / UNFOLLOW
 ===================================================== */
-
-const toggleFollow = async ({ profileUserId, currentUserId }) => {
+const toggleFollow = async ({ profileUserId, currentUserId, io }) => {
   if (String(profileUserId) === String(currentUserId)) {
     throw new ApiError(400, "You cannot follow yourself.");
   }
 
-  const [currentUser, targetUser] = await Promise.all([User.findById(currentUserId), User.findById(profileUserId),]);
+  const [currentUser, targetUser] = await Promise.all([
+    User.findById(currentUserId),
+    User.findById(profileUserId),
+  ]);
 
   if (!currentUser) {
     throw new ApiError(404, "Current user not found");
@@ -102,14 +108,17 @@ const toggleFollow = async ({ profileUserId, currentUserId }) => {
     throw new ApiError(404, "User not found");
   }
 
-  const alreadyFollowing = currentUser.following.some((id) => String(id) === String(profileUserId));
+  const alreadyFollowing = currentUser.following.some(
+    (id) => String(id) === String(profileUserId)
+  );
 
-  const targetFollowsCurrent = targetUser.following.some((id) => String(id) === String(currentUserId));
+  const targetFollowsCurrent = targetUser.following.some(
+    (id) => String(id) === String(currentUserId)
+  );
 
-  // Mutual-follow state before this operation.
   const wasMutual = alreadyFollowing && targetFollowsCurrent;
 
-  // Perform follow / unfollow.
+  // Perform follow / unfollow
   if (alreadyFollowing) {
     currentUser.following.pull(profileUserId);
     targetUser.followers.pull(currentUserId);
@@ -118,23 +127,56 @@ const toggleFollow = async ({ profileUserId, currentUserId }) => {
     targetUser.followers.push(currentUserId);
   }
 
-  await Promise.all([currentUser.save(), targetUser.save(),]);
+  await Promise.all([
+    currentUser.save(),
+    targetUser.save(),
+  ]);
 
   const isNowFollowing = !alreadyFollowing;
 
-  // Mutual-follow state after this operation.
+  // FOLLOW / UNFOLLOW notification handling
+  try {
+    if (isNowFollowing) {
+      const notification = await createNotification({
+        recipient: targetUser._id,
+        actor: currentUser._id,
+        type: "follow",
+        sourceEventType: "Follow",
+        sourceEventId: randomUUID(),
+      });
+
+      if (notification) {
+        emitNewNotification(io, notification);
+      }
+    } else {
+      const result = await deleteUnreadFollowNotification({
+        recipient: targetUser._id,
+        actor: currentUser._id,
+      });
+
+      console.log(
+        "Deleted unread follow notifications:",
+        result.deletedCount
+      );
+    }
+  } catch (error) {
+    console.error(
+      "Failed to update follow notification:",
+      error.message
+    );
+  }
+
   const isMutual = isNowFollowing && targetFollowsCurrent;
 
   return {
     following: isNowFollowing,
     followersCount: targetUser.followers.length,
     followingCount: currentUser.following.length,
-
-    // Messaging permission information.
     canMessage: isMutual,
     relationshipChanged: wasMutual !== isMutual,
   };
 };
+
 
 
 /* =====================================================

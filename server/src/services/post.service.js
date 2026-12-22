@@ -6,10 +6,10 @@ const SavedPost = require("../models/savedPost.model");
 const ApiError = require("../utils/ApiError");
 const Comment = require("../models/comment.model");
 
-const {
-  uploadImage,
-  deleteImage,
-} = require("./image.service");
+const { uploadImage, deleteImage, } = require("./image.service");
+
+const { createNotification, deleteUnreadLikeNotification, } = require("./notification.service");
+const { emitNewNotification } = require("../socket/notification.socket");
 
 /* =====================================================
    SANITIZE POST
@@ -28,15 +28,15 @@ const sanitizePost = (post) => ({
   createdAt: post.createdAt,
   user: post.user
     ? {
-        id: post.user._id,
-        _id: post.user._id,
-        username: post.user.username,
-        profileImg: post.user.profileImg,
-        isVerified: Boolean(post.user.isVerified),
-        ...(typeof post.user.isFollowing === "boolean" && {
-          isFollowing: post.user.isFollowing,
-        }),
-      }
+      id: post.user._id,
+      _id: post.user._id,
+      username: post.user.username,
+      profileImg: post.user.profileImg,
+      isVerified: Boolean(post.user.isVerified),
+      ...(typeof post.user.isFollowing === "boolean" && {
+        isFollowing: post.user.isFollowing,
+      }),
+    }
     : null,
 });
 
@@ -49,10 +49,7 @@ const createPost = async ({ caption, image, userId }) => {
     throw new ApiError(400, "Image is required");
   }
 
-  const uploadedImage = await uploadImage(
-    image,
-    "/orbit/post-images"
-  );
+  const uploadedImage = await uploadImage(image, "/orbit/post-images");
 
   const post = await Post.create({
     caption,
@@ -82,28 +79,22 @@ const deletePost = async (postId, userId) => {
   await Post.findByIdAndDelete(postId);
 
   // Cleanup saved references to prevent orphaned bookmarks.
-try {
-  await Promise.all([
-    SavedPost.deleteMany({ post: postId }),
-    Like.deleteMany({ post: postId }),
-    Comment.deleteMany({ post: postId }),
-  ]);
-} catch (error) {
-  console.error(
-    "Failed to clean up post activity references:",
-    error.message
-  );
-}
+  try {
+    await Promise.all([
+      SavedPost.deleteMany({ post: postId }),
+      Like.deleteMany({ post: postId }),
+      Comment.deleteMany({ post: postId }),
+    ]);
+  } catch (error) {
+    console.error("Failed to clean up post activity references:", error.message);
+  }
 
   // Image deletion is cleanup and must not block post deletion.
   if (post.imageFileId) {
     try {
       await deleteImage(post.imageFileId);
     } catch (error) {
-      console.error(
-        "Failed to delete image from ImageKit:",
-        error.message
-      );
+      console.error("Failed to delete image from ImageKit:", error.message);
     }
   }
 
@@ -114,12 +105,7 @@ try {
    GET USER POSTS
 ===================================================== */
 
-const getUserPosts = async ({
-  userId,
-  currentUserId,
-  page = 1,
-  limit = 12,
-}) => {
+const getUserPosts = async ({ userId, currentUserId, page = 1, limit = 12, }) => {
   const skip = (page - 1) * limit;
 
   const [posts, total, userLikes, userSaves] = await Promise.all([
@@ -246,23 +232,34 @@ const getFeed = async ({
    TOGGLE LIKE
 ===================================================== */
 
-const toggleLike = async (postId, userId) => {
+
+const toggleLike = async (postId, userId, io) => {
   const post = await Post.findById(postId);
 
   if (!post) {
     throw new ApiError(404, "Post not found");
   }
 
-  const existingLike = await Like.findOne({
-    user: userId,
-    post: postId,
-  });
+  const existingLike = await Like.findOne({ user: userId, post: postId, });
 
+  // UNLIKE
   if (existingLike) {
     await Like.findByIdAndDelete(existingLike._id);
 
     post.likesCount = Math.max(0, post.likesCount - 1);
     await post.save();
+
+    // Remove the exact unread notification
+    try {
+      await deleteUnreadLikeNotification({
+        recipient: post.user,
+        actor: userId,
+        post: postId,
+        sourceEventId: existingLike._id,
+      });
+    } catch (error) {
+      console.error("Failed to delete unread like notification:", error.message);
+    }
 
     return {
       liked: false,
@@ -270,13 +267,30 @@ const toggleLike = async (postId, userId) => {
     };
   }
 
-  await Like.create({
-    user: userId,
-    post: postId,
-  });
+  // LIKE
+  const like = await Like.create({ user: userId, post: postId, });
 
   post.likesCount += 1;
   await post.save();
+
+  // Notify the post owner
+  // Create and emit notification for the post owner
+  try {
+    const notification = await createNotification({
+      recipient: post.user,
+      actor: userId,
+      type: "like",
+      post: post._id,
+      sourceEventType: "Like",
+      sourceEventId: like._id,
+    });
+
+    if (notification) {
+      emitNewNotification(io, notification);
+    }
+  } catch (error) {
+    console.error("Failed to create or emit like notification:", error.message);
+  }
 
   return {
     liked: true,
@@ -284,10 +298,53 @@ const toggleLike = async (postId, userId) => {
   };
 };
 
-module.exports = {
-  createPost,
-  deletePost,
-  getUserPosts,
-  getFeed,
-  toggleLike,
+
+/* =====================================================
+   GET SINGLE POST
+===================================================== */
+const getPostById = async (postId, currentUserId) => {
+  const post = await Post.findById(postId)
+    .populate(
+      "user",
+      "username profileImg followers isVerified"
+    )
+    .lean();
+
+  if (!post || !post.user) {
+    throw new ApiError(404, "Post not found");
+  }
+
+  const [isLiked, isSaved] = await Promise.all([
+    Like.exists({
+      user: currentUserId,
+      post: postId,
+    }),
+
+    SavedPost.exists({
+      user: currentUserId,
+      post: postId,
+    }),
+  ]);
+
+  const followers = Array.isArray(post.user.followers)
+    ? post.user.followers
+    : [];
+
+  const formattedPost = {
+    ...post,
+    isLiked: Boolean(isLiked),
+    isSaved: Boolean(isSaved),
+    user: {
+      ...post.user,
+      isFollowing: followers.some(
+        (id) => String(id) === String(currentUserId)
+      ),
+    },
+  };
+
+  return sanitizePost(formattedPost);
 };
+
+
+
+module.exports = { createPost, deletePost, getUserPosts, getFeed, toggleLike, getPostById};

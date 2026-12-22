@@ -1,48 +1,67 @@
+
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { toggleLike } from "../api/post.api";
-import { queryKeys } from "../constants/queryKey";
 
-const getPostId = (post) => {
-  return String(post?._id ?? post?.id ?? "");
-};
+const getPostId = (post) =>
+  String(post?._id ?? post?.id ?? "");
 
-const updateLikeInCache = (oldData, postId) => {
-  if (!oldData?.pages) {
+const updatePostInCache = (oldData, postId, updater) => {
+  if (!oldData || typeof oldData !== "object") {
     return oldData;
   }
 
-  return {
-    ...oldData,
+  // Infinite queries
+  if (Array.isArray(oldData.pages)) {
+    return {
+      ...oldData,
+      pages: oldData.pages.map((page) =>
+        updatePostInCache(page, postId, updater)
+      ),
+    };
+  }
 
-    pages: oldData.pages.map((page) => {
-      if (!page?.data?.posts) {
-        return page;
-      }
+  // API response containing a posts array
+  if (Array.isArray(oldData.data?.posts)) {
+    return {
+      ...oldData,
+      data: {
+        ...oldData.data,
+        posts: oldData.data.posts.map((post) =>
+          getPostId(post) === postId ? updater(post) : post
+        ),
+      },
+    };
+  }
 
-      return {
-        ...page,
+  // Individual post API response: { data: post }
+  if (
+    oldData.data &&
+    typeof oldData.data === "object" &&
+    getPostId(oldData.data) === postId
+  ) {
+    return {
+      ...oldData,
+      data: updater(oldData.data),
+    };
+  }
 
-        data: {
-          ...page.data,
+  // Direct posts array
+  if (Array.isArray(oldData.posts)) {
+    return {
+      ...oldData,
+      posts: oldData.posts.map((post) =>
+        getPostId(post) === postId ? updater(post) : post
+      ),
+    };
+  }
 
-          posts: page.data.posts.map((post) => {
-            if (getPostId(post) !== postId) {
-              return post;
-            }
+  // Direct individual post
+  if (getPostId(oldData) === postId) {
+    return updater(oldData);
+  }
 
-            return {
-              ...post,
-              isLiked: !post.isLiked,
-              likesCount: post.isLiked
-                ? Math.max(0, post.likesCount - 1)
-                : post.likesCount + 1,
-            };
-          }),
-        },
-      };
-    }),
-  };
+  return oldData;
 };
 
 const useLikePost = ({ post, queryKey }) => {
@@ -51,7 +70,6 @@ const useLikePost = ({ post, queryKey }) => {
   const postId = getPostId(post);
 
   const mutation = useMutation({
-
     mutationFn: () => {
       if (!postId) {
         throw new Error("Post ID is missing");
@@ -61,37 +79,29 @@ const useLikePost = ({ post, queryKey }) => {
     },
 
     onMutate: async () => {
-      await queryClient.cancelQueries({
-        queryKey,
-      });
+      await queryClient.cancelQueries({ queryKey });
 
-      const previousData =
-        queryClient.getQueryData(queryKey);
+      const previousData = queryClient.getQueryData(queryKey);
 
-      queryClient.setQueryData(
-        queryKey,
-        (oldData) => updateLikeInCache(oldData, postId)
+      queryClient.setQueryData(queryKey, (oldData) =>
+        updatePostInCache(oldData, postId, (cachedPost) => ({
+          ...cachedPost,
+          isLiked: !cachedPost.isLiked,
+          likesCount: cachedPost.isLiked
+            ? Math.max(0, (cachedPost.likesCount ?? 0) - 1)
+            : (cachedPost.likesCount ?? 0) + 1,
+        }))
       );
 
-      return {
-        previousData,
-      };
+      return { previousData };
     },
 
     onError: (error, _variables, context) => {
       if (context?.previousData !== undefined) {
-        queryClient.setQueryData(
-          queryKey,
-          context.previousData
-        );
+        queryClient.setQueryData(queryKey, context.previousData);
       }
 
       console.error("Like toggle failed:", error);
-    },
-
-    onSuccess: (response) => {
-      // Optimistic update is already visible.
-      // No immediate feed refetch.
     },
   });
 

@@ -13,41 +13,20 @@ const MainLayout = ({ children }) => {
   const isMessagesPage = pathname.startsWith("/messages");
 
   useEffect(() => {
-    window.scrollTo({
-      top: 0,
-      left: 0,
-      behavior: "auto",
-    });
+    window.scrollTo({top: 0,left: 0,behavior: "auto",});
   }, [pathname]);
 
   return (
-    <div
-      className={
-        isMessagesPage
-          ? "flex h-dvh flex-col overflow-hidden bg-black"
-          : "min-h-dvh"
-      }
-    >
+    <div className={isMessagesPage ? "flex h-dvh flex-col overflow-hidden bg-black" : "min-h-dvh" } >
       <Navbar onOpenModal={() => setIsOpen(true)} />
 
       {!isMessagesPage && (
         <MobileBottomNav onOpenModal={() => setIsOpen(true)} />
       )}
 
-      <main
-        className={
-          isMessagesPage
-            ? "min-h-0 flex-1 overflow-hidden"
-            : ""
-        }
-      >
-        {children}
-      </main>
+      <main className={isMessagesPage ? "min-h-0 flex-1 overflow-hidden" : "" } >{children}</main>
 
-      <CreatePostModal
-        isOpen={isOpen}
-        onClose={() => setIsOpen(false)}
-      />
+      <CreatePostModal isOpen={isOpen} onClose={() => setIsOpen(false)} />
     </div>
   );
 };

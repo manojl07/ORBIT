@@ -7,16 +7,13 @@ const Comment = require("../models/comment.model");
 const Post = require("../models/post.model");
 const User = require("../models/user.model");
 
+
+
 /* =====================================================
    SHARED POST RESPONSE
 ===================================================== */
 
-const formatActivityPost = ({
-  post,
-  isLiked,
-  isSaved,
-  activity = {},
-}) => ({
+const formatActivityPost = ({post,isLiked,isSaved,activity = {},}) => ({
   id: post._id,
   _id: post._id,
   caption: post.caption,
@@ -41,12 +38,7 @@ const formatActivityPost = ({
    PAGINATION RESPONSE
 ===================================================== */
 
-const createPagination = ({ page, limit, total }) => ({
-  page,
-  limit,
-  total,
-  totalPages: Math.ceil(total / limit),
-});
+const createPagination = ({ page, limit, total }) => ({page,limit,total,totalPages: Math.ceil(total / limit),});
 
 /* =====================================================
    SHARED ACTIVITY FLAGS
@@ -61,29 +53,13 @@ const getPostFlags = async ({ userId, postIds }) => {
   }
 
   const [likes, saves] = await Promise.all([
-    Like.find({
-      user: userId,
-      post: { $in: postIds },
-    })
-      .select("post")
-      .lean(),
-
-    SavedPost.find({
-      user: userId,
-      post: { $in: postIds },
-    })
-      .select("post")
-      .lean(),
+    Like.find({user: userId,post: { $in: postIds },}).select("post").lean(),
+    SavedPost.find({user: userId,post: { $in: postIds },}).select("post").lean(),
   ]);
 
   return {
-    likedIds: new Set(
-      likes.map((like) => String(like.post))
-    ),
-
-    savedIds: new Set(
-      saves.map((save) => String(save.post))
-    ),
+    likedIds: new Set(likes.map((like) => String(like.post))),
+    savedIds: new Set(saves.map((save) => String(save.post))),
   };
 };
 
@@ -91,11 +67,7 @@ const getPostFlags = async ({ userId, postIds }) => {
    LIKED POSTS
 ===================================================== */
 
-const getLikedPosts = async ({
-  userId,
-  page = 1,
-  limit = 12,
-}) => {
+const getLikedPosts = async ({userId,page = 1,limit = 12,}) => {
   const skip = (page - 1) * limit;
 
   const [likes, total] = await Promise.all([
@@ -105,33 +77,21 @@ const getLikedPosts = async ({
       .limit(limit)
       .populate({
         path: "post",
-        select:
-          "caption imageUrl likesCount commentsCount isEdited user createdAt",
-        populate: {
-          path: "user",
-          select: "username profileImg isVerified",
-        },
+        select:"caption imageUrl likesCount commentsCount isEdited user createdAt",
+        populate: {path: "user",select: "username profileImg isVerified",},
       })
       .lean(),
 
     Like.countDocuments({ user: userId }),
   ]);
 
-  const validLikes = likes.filter(
-    (like) => like.post && like.post.user
-  );
+  const validLikes = likes.filter((like) => like.post && like.post.user);
 
-  const postIds = validLikes.map(
-    (like) => like.post._id
-  );
+  const postIds = validLikes.map((like) => like.post._id);
 
-  const { savedIds } = await getPostFlags({
-    userId,
-    postIds,
-  });
+  const { savedIds } = await getPostFlags({userId,postIds,});
 
-  const posts = validLikes.map((like) =>
-    formatActivityPost({
+  const posts = validLikes.map((like) =>formatActivityPost({
       post: like.post,
       isLiked: true,
       isSaved: savedIds.has(String(like.post._id)),
@@ -143,11 +103,7 @@ const getLikedPosts = async ({
 
   return {
     posts,
-    pagination: createPagination({
-      page,
-      limit,
-      total,
-    }),
+    pagination: createPagination({page,limit,total,}),
   };
 };
 
@@ -156,16 +112,10 @@ const getLikedPosts = async ({
    One result per post, using the latest comment.
 ===================================================== */
 
-const getCommentedPosts = async ({
-  userId,
-  page = 1,
-  limit = 12,
-}) => {
+const getCommentedPosts = async ({userId,page = 1,limit = 12,}) => {
   const skip = (page - 1) * limit;
 
-  const objectUserId = new mongoose.Types.ObjectId(
-    String(userId)
-  );
+  const objectUserId = new mongoose.Types.ObjectId(String(userId));
 
   const pipeline = [
     {
@@ -248,13 +198,9 @@ const getCommentedPosts = async ({
 
   const postIds = items.map((item) => item.post._id);
 
-  const { likedIds, savedIds } = await getPostFlags({
-    userId,
-    postIds,
-  });
+  const { likedIds, savedIds } = await getPostFlags({userId,postIds,});
 
-  const posts = items.map((item) =>
-    formatActivityPost({
+  const posts = items.map((item) =>formatActivityPost({
       post: {
         ...item.post,
         user: item.author,
@@ -272,15 +218,8 @@ const getCommentedPosts = async ({
 
   return {
     posts,
-    pagination: createPagination({
-      page,
-      limit,
-      total,
-    }),
+    pagination: createPagination({page,limit,total,}),
   };
 };
 
-module.exports = {
-  getLikedPosts,
-  getCommentedPosts,
-};
+module.exports = {getLikedPosts,getCommentedPosts,};

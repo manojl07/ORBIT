@@ -1,26 +1,25 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "react-router-dom";
 import { getUserProfile } from "../api/user.api";
 import { useAuth } from "../hooks/useAuth";
 import ProfileHeader from "../components/profile/ProfileHeader";
 import ProfilePostsGrid from "../components/profile/ProfilePostsGrid";
-import PostModal from "../components/post/PostModal";
 import EditProfileModal from "../components/profile/EditProfileModal";
 import ProfileSkeleton from "../components/profile/ProfileSkeleton";
 import useInfiniteUserPosts from "../hooks/useInfiniteUserPosts";
 import FeedEndTrigger from "../components/feed/FeedEndTrigger";
 import PostsEndState from '../components/post/PostsEndState'
+import { useNavigate, useParams } from "react-router-dom";
 
 const Profile = () => {
+
+  const navigate = useNavigate();
 
   const { userId } = useParams();
 
   const { user, isAuthLoading } = useAuth();
 
   const [isEditOpen, setIsEditOpen] = useState(false);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedPost, setSelectedPost] = useState(null);
 
   /*==================================================
   PROFILE ID
@@ -44,9 +43,9 @@ const Profile = () => {
   /*==================================================
   LOADING
   ==================================================*/
-if (isAuthLoading || profileLoading || postsLoading) {
-  return <ProfileSkeleton />;
-}
+  if (isAuthLoading || profileLoading || postsLoading) {
+    return <ProfileSkeleton />;
+  }
 
   /*==================================================
   ERROR
@@ -74,7 +73,17 @@ if (isAuthLoading || profileLoading || postsLoading) {
         {/* PROFILE HEADER */}
         <ProfileHeader user={profileUser} isOwnProfile={String(profileId) === String(user.id)} onEditProfile={() => setIsEditOpen(true)} />
         {/* POSTS */}
-        <ProfilePostsGrid posts={posts} onPostClick={(post) => { setSelectedPost(post); setIsModalOpen(true); }} />
+        <ProfilePostsGrid
+          posts={posts}
+          onPostClick={(post) => {
+            const postId = post._id ?? post.id;
+            navigate(`/posts/${postId}`, {
+              state: {
+                from: window.location.pathname,
+              },
+            });
+          }}
+        />
 
         {hasNextPage && (
           <FeedEndTrigger fetchNextPage={fetchNextPage} hasNextPage={hasNextPage} isFetchingNextPage={isFetchingNextPage} />
@@ -88,8 +97,6 @@ if (isAuthLoading || profileLoading || postsLoading) {
           <PostsEndState />
         )}
 
-        {/* POST MODAL */}
-        <PostModal isOpen={isModalOpen} onClose={() => { setIsModalOpen(false); setSelectedPost(null); }} post={selectedPost} />
         {/* EDIT PROFILE */}
         <EditProfileModal isOpen={isEditOpen} onClose={() => setIsEditOpen(false)} user={profileUser} />
       </div>

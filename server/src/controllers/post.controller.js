@@ -43,9 +43,26 @@ const getFeedController = asynHandler(async (req, res) => {
 })
 
 const toggleLikeController = asyncHandler(async (req, res) => {
-  const result = await postService.toggleLike(req.params.postId, req.user.id);
+  const io = req.app.get("io");
 
-  return res.status(200).json(new ApiResponse(200, "Like updated", result))
-})
+  const result = await postService.toggleLike(req.params.postId,req.user.id,io);
 
-module.exports = { createPostController, deletePostController, getUserPostsController, getFeedController, toggleLikeController }
+  return res.status(200).json(new ApiResponse(200, "Like updated", result));
+});
+
+const getPostByIdController = asyncHandler(async (req, res) => {
+  const post = await postService.getPostById(
+    req.params.postId,
+    req.user.id
+  );
+
+  return res.status(200).json(
+    new ApiResponse(
+      200,
+      "Post fetched successfully",
+      post
+    )
+  );
+});
+
+module.exports = { createPostController, deletePostController, getUserPostsController, getFeedController, toggleLikeController, getPostByIdController }

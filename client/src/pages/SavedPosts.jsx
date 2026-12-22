@@ -18,11 +18,11 @@ import {
 import { queryKeys } from "../constants/queryKey";
 import useSavePost from "../hooks/useSavePost";
 
-import PostModal from "../components/post/PostModal";
 import FeedEndTrigger from "../components/feed/FeedEndTrigger";
 import PostsEndState from "../components/post/PostsEndState";
 import EmptyState from "../components/ui/EmptyState";
 import SkeletonGrid from "../components/ui/SkeletonGrid";
+import PostDetail from "./PostDetail";
 
 const PAGE_SIZE = 12;
 
@@ -281,7 +281,7 @@ const SavedPosts = () => {
         )}
       </main>
 
-      <PostModal
+      <PostDetail
         isOpen={Boolean(selectedPost)}
         onClose={handleCloseModal}
         post={selectedPost}

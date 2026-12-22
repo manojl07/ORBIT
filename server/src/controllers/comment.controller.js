@@ -4,14 +4,17 @@ const ApiResponse = require('../utils/ApiResponse')
 
 
 const createCommentController = asyncHandler(async (req, res) => {
+  const io = req.app.get("io");
+
   const result = await commentService.createComment({
     postId: req.params.postId,
     userId: req.user.id,
     content: req.body.content,
-  })
+    io,
+  });
 
-  return res.status(201).json(new ApiResponse(201, "Comment created successfully", result))
-})
+  return res.status(201).json(new ApiResponse(201, "Comment created successfully", result));
+});
 
 const getCommentsController = asyncHandler(async (req, res) => {
   const result = await commentService.getComments(req.params.postId);
@@ -31,4 +34,4 @@ const deleteCommentController = asyncHandler(async (req, res) => {
 
 
 
-module.exports = { createCommentController, getCommentsController, deleteCommentController};
+module.exports = { createCommentController, getCommentsController, deleteCommentController };

@@ -8,7 +8,6 @@ const { revokeRelationshipAccess, } = require("../socket/socket");
 /* =====================================================
    GET USER PROFILE
 ===================================================== */
-
 const getUserProfileController = asyncHandler(async (req, res) => {
   const result = await userService.getUserProfile({
     profileUserId: req.params.userId,
@@ -22,7 +21,6 @@ const getUserProfileController = asyncHandler(async (req, res) => {
 /* =====================================================
    CHECK USERNAME
 ===================================================== */
-
 const checkUsernameController = asyncHandler(async (req, res) => {
   const result = await userService.checkUsername({
     username: req.validatedQuery.username,
@@ -36,13 +34,12 @@ const checkUsernameController = asyncHandler(async (req, res) => {
 /* =====================================================
    FOLLOW / UNFOLLOW
 ===================================================== */
-
-
 const toggleFollowController = asyncHandler(async (req, res) => {
   const currentUserId = String(req.user.id);
   const profileUserId = String(req.params.userId);
-
-  const result = await userService.toggleFollow({ profileUserId, currentUserId, });
+  
+  const io = req.app.get("io");
+  const result = await userService.toggleFollow({ profileUserId, currentUserId, io, });
 
   // Notify both users only when mutual-follow permission changes.
   if (result.relationshipChanged) {
@@ -61,7 +58,6 @@ const toggleFollowController = asyncHandler(async (req, res) => {
       }
     }
   }
-
   return res.status(200).json(new ApiResponse(200, result.following ? "User followed" : "User unfollowed", result));
 });
 
@@ -69,7 +65,6 @@ const toggleFollowController = asyncHandler(async (req, res) => {
 /* =====================================================
    SEARCH USERS
 ===================================================== */
-
 const searchUsersController = asyncHandler(async (req, res) => {
   const users = await userService.searchUsers(req.query.q);
   return res.status(200).json(new ApiResponse(200, "User fetched successfully", users));
@@ -79,7 +74,6 @@ const searchUsersController = asyncHandler(async (req, res) => {
 /* =====================================================
    FOLLOWERS
 ===================================================== */
-
 const getFollowersController = asyncHandler(async (req, res) => {
   const result = await userService.getFollowers({
     profileUserId: req.params.userId,
@@ -93,7 +87,6 @@ const getFollowersController = asyncHandler(async (req, res) => {
 /* =====================================================
    FOLLOWING
 ===================================================== */
-
 const getFollowingController = asyncHandler(async (req, res) => {
   const result = await userService.getFollowing({
     profileUserId: req.params.userId,

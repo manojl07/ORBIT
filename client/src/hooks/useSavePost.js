@@ -1,16 +1,6 @@
-
-import {
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
-
+import { useMutation, useQueryClient, } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-
-import {
-  savePost,
-  unsavePost,
-} from "../api/post.api";
-
+import { savePost, unsavePost, } from "../api/post.api";
 import { queryKeys } from "../constants/queryKey";
 
 /* =====================================================
@@ -26,19 +16,14 @@ const updatePostSavedState = (data, postId, isSaved) => {
   if (Array.isArray(data.pages)) {
     return {
       ...data,
-      pages: data.pages.map((page) =>
-        updatePostSavedState(page, postId, isSaved)
-      ),
+      pages: data.pages.map((page) => updatePostSavedState(page, postId, isSaved)),
     };
   }
 
   const updatePosts = (posts) =>
     posts.map((post) => {
       const id = post?._id ?? post?.id;
-
-      return String(id) === String(postId)
-        ? { ...post, isSaved }
-        : post;
+      return String(id) === String(postId) ? { ...post, isSaved } : post;
     });
 
   // API envelope: { data: { posts, pagination } }
@@ -48,6 +33,21 @@ const updatePostSavedState = (data, postId, isSaved) => {
       data: {
         ...data.data,
         posts: updatePosts(data.data.posts),
+      },
+    };
+  }
+
+  // Individual post API response: { data: post }
+  if (
+    data.data &&
+    typeof data.data === "object" &&
+    String(data.data._id ?? data.data.id) === String(postId)
+  ) {
+    return {
+      ...data,
+      data: {
+        ...data.data,
+        isSaved,
       },
     };
   }
@@ -82,6 +82,9 @@ const useSavePost = ({ post }) => {
           queryKey: queryKeys.feed,
         }),
         queryClient.cancelQueries({
+          queryKey: ["post", String(postId)],
+        }),
+        queryClient.cancelQueries({
           queryKey: ["user-posts"],
         }),
       ]);
@@ -92,6 +95,9 @@ const useSavePost = ({ post }) => {
         }),
         ...queryClient.getQueriesData({
           queryKey: ["user-posts"],
+        }),
+        ...queryClient.getQueriesData({
+          queryKey: ["post", String(postId)],
         }),
       ];
 
@@ -119,7 +125,7 @@ const useSavePost = ({ post }) => {
 
       toast.error(
         error?.response?.data?.message ||
-          "Failed to update saved post"
+        "Failed to update saved post"
       );
     },
 
@@ -140,6 +146,9 @@ const useSavePost = ({ post }) => {
         }),
         queryClient.invalidateQueries({
           queryKey: ["user-posts"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["post", String(postId)],
         }),
       ]);
     },

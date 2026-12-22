@@ -136,3 +136,14 @@ export const deletePost = async (postId) => {
 
   return data;
 };
+
+
+/* =====================================================
+   GET SINGLE POST
+===================================================== */
+
+export const getPostById = async (postId) => {
+  const { data } = await API.get(`/posts/${postId}`);
+
+  return data;
+};

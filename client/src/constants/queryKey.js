@@ -23,4 +23,8 @@ export const queryKeys = {
   presence: ["presence"],
 
   messages: (conversationId) => ["messages", conversationId,],
+
+  notifications: (page = 1, limit = 10) => ["notifications", page, limit],
+
+  unreadNotificationCount: ["unread-notification-count"],
 };
