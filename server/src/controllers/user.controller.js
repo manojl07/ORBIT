@@ -65,11 +65,36 @@ const toggleFollowController = asyncHandler(async (req, res) => {
 /* =====================================================
    SEARCH USERS
 ===================================================== */
+
+/* =====================================================
+   SEARCH USERS
+===================================================== */
 const searchUsersController = asyncHandler(async (req, res) => {
-  const users = await userService.searchUsers(req.query.q);
-  return res.status(200).json(new ApiResponse(200, "User fetched successfully", users));
-}
-);
+  const query = String(req.query.q ?? "");
+
+  const page = Number(req.query.page ?? 1);
+  const requestedLimit = Number(req.query.limit ?? 12);
+
+  if (!Number.isSafeInteger(page) ||page < 1) {
+    throw new ApiError(400, "Invalid page number");
+  }
+
+  if (!Number.isSafeInteger(requestedLimit) ||requestedLimit < 1) {
+    throw new ApiError(400, "Invalid page limit");
+  }
+
+  if (query.trim().length > 30) {
+    throw new ApiError(400, "Search query is too long");
+  }
+
+  // Prevent excessively large requests.
+  const limit = Math.min(requestedLimit, 30);
+
+  const result = await userService.searchUsers({query,currentUserId: req.user.id,page,limit,});
+
+  return res.status(200).json(new ApiResponse(200,"Users fetched successfully",result));
+});
+
 
 /* =====================================================
    FOLLOWERS

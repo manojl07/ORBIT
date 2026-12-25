@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const User = require("../models/user.model");
 const Post = require("../models/post.model");
 const ApiError = require("../utils/ApiError");
@@ -178,26 +179,120 @@ const toggleFollow = async ({ profileUserId, currentUserId, io }) => {
 };
 
 
-
 /* =====================================================
-   SEARCH USERS
+   SEARCH USERS — PAGINATED + RANKED
 ===================================================== */
-const searchUsers = async (query) => {
-  const trimmedQuery = query?.trim();
+const searchUsers = async ({query,currentUserId,page = 1,limit = 12,}) => {
+  const trimmedQuery = query?.trim().toLowerCase();
 
   if (!trimmedQuery) {
-    return [];
+    return {
+      users: [],
+      pagination: {
+        page,limit,totalUsers: 0,totalPages: 0,hasNextPage: false,
+      },
+    };
   }
 
-  const users = await User.find({ username: { $regex: trimmedQuery, $options: "i", }, }).select("username profileImg").sort({ username: 1, }).limit(10);
+  // Escape regex special characters to prevent
+  // unintended regex patterns.
+  const escapedQuery = trimmedQuery.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
 
-  return users.map((user) => ({
-    id: user._id,
-    username: user.username,
-    profileImg: user.profileImg,
-  })
-  );
+  const currentUserObjectId = new mongoose.Types.ObjectId(currentUserId);
+
+  const skip = (page - 1) * limit;
+
+  const [result] = await User.aggregate([
+    {
+      $match: {
+        _id: { $ne: currentUserObjectId },
+        username: {
+          $regex: escapedQuery,
+          $options: "i",
+        },
+      },
+    },
+
+    // Rank exact matches above prefix matches,
+    // and prefix matches above partial matches.
+    {
+      $addFields: {
+        relevance: {
+          $switch: {
+            branches: [
+              {
+                case: {
+                  $eq: ["$username", trimmedQuery],
+                },
+                then: 3,
+              },
+              {
+                case: {
+                  $regexMatch: {
+                    input: "$username",
+                    regex: `^${escapedQuery}`,
+                    options: "i",
+                  },
+                },
+                then: 2,
+              },
+            ],
+            default: 1,
+          },
+        },
+      },
+    },
+
+    {
+      $sort: {
+        relevance: -1,
+        username: 1,
+        _id: 1,
+      },
+    },
+
+    {
+      $facet: {
+        users: [
+          { $skip: skip },
+          { $limit: limit },
+          {
+            $project: {
+              username: 1,
+              profileImg: 1,
+            },
+          },
+        ],
+
+        totalCount: [
+          { $count: "total" },
+        ],
+      },
+    },
+  ]);
+
+  const users = result?.users ?? [];
+  const totalUsers = result?.totalCount?.[0]?.total ?? 0;
+
+  const totalPages = Math.ceil(totalUsers / limit);
+
+  return {
+    users: users.map((user) => ({
+      id: String(user._id),
+      username: user.username,
+      profileImg: user.profileImg,
+    })),
+
+    pagination: {
+      page,
+      limit,
+      totalUsers,
+      totalPages,
+      hasNextPage: page < totalPages,
+    },
+  };
 };
+
 
 /* =====================================================
    FOLLOWERS

@@ -14,7 +14,7 @@ export const queryKeys = {
 
   following: (userId) => ["following", userId,],
 
-  searchUsers: (query) => ["search-users", query,],
+  searchUsers: (query) => ["search-users", query.trim().toLowerCase()],
 
   usernameAvailability: (username) => ["username-availability", username,],
 

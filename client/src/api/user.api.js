@@ -19,17 +19,27 @@ export const toggleFollow = async (userId) => {
 }
 
 /* --------------------------
-   SEARCH USERS
----------------------------*/
-export const searchUsers = async (query) => {
+   SEARCH USERS — PAGINATED
+--------------------------- */
+
+export const searchUsers = async ({
+  query,
+  page = 1,
+  limit = 12,
+}) => {
   const params = new URLSearchParams({
     q: query,
+    page: String(page),
+    limit: String(limit),
   });
 
-  const { data } = await API.get(`/users/search?${params}`);
+  const { data } = await API.get(
+    `/users/search?${params.toString()}`
+  );
 
   return data;
 };
+
 
 
 /* -----------------------------
