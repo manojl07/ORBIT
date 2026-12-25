@@ -4,25 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import useMarkConversationRead from "./useMarkConversationRead";
 
 const isPersistedMessageId = (messageId) => {
-  return (
-    typeof messageId === "string" &&
-    /^[a-f\d]{24}$/i.test(messageId)
-  );
+  return (typeof messageId === "string" && /^[a-f\d]{24}$/i.test(messageId));
 };
 
-const useActiveConversationRead = ({
-  conversationId,
-  messageId,
-  enabled = true,
-}) => {
+const useActiveConversationRead = ({ conversationId, messageId, enabled = true, }) => {
   const { mutate: markAsRead } = useMarkConversationRead();
 
   // Visibility only. Do not require browser focus.
-  const [isVisible, setIsVisible] = useState(
-    () =>
-      typeof document !== "undefined" &&
-      document.visibilityState === "visible"
-  );
+  const [isVisible, setIsVisible] = useState(() => typeof document !== "undefined" && document.visibilityState === "visible");
 
   const lastMarkedMessageRef = useRef(null);
   const inFlightMessageRef = useRef(null);
@@ -30,23 +19,15 @@ const useActiveConversationRead = ({
   // Track browser tab visibility.
   useEffect(() => {
     const updateVisibility = () => {
-      setIsVisible(
-        document.visibilityState === "visible"
-      );
+      setIsVisible(document.visibilityState === "visible");
     };
 
-    document.addEventListener(
-      "visibilitychange",
-      updateVisibility
-    );
+    document.addEventListener("visibilitychange", updateVisibility);
 
     updateVisibility();
 
     return () => {
-      document.removeEventListener(
-        "visibilitychange",
-        updateVisibility
-      );
+      document.removeEventListener("visibilitychange", updateVisibility);
     };
   }, []);
 
@@ -58,12 +39,7 @@ const useActiveConversationRead = ({
 
   // Mark the latest persisted message as read.
   useEffect(() => {
-    if (
-      !enabled ||
-      !isVisible ||
-      !conversationId ||
-      !isPersistedMessageId(messageId)
-    ) {
+    if (!enabled || !isVisible || !conversationId || !isPersistedMessageId(messageId)) {
       return;
     }
 
@@ -88,17 +64,11 @@ const useActiveConversationRead = ({
         onSuccess: () => {
           lastMarkedMessageRef.current = requestKey;
 
-          console.log("📖 Message marked as read:", {
-            conversationId,
-            messageId,
-          });
+          console.log("📖 Message marked as read:", {conversationId,messageId,});
         },
 
         onError: (error) => {
-          console.error(
-            "❌ Failed to mark message as read:",
-            error
-          );
+          console.error("❌ Failed to mark message as read:",error);
         },
 
         onSettled: () => {
@@ -108,13 +78,7 @@ const useActiveConversationRead = ({
         },
       }
     );
-  }, [
-    conversationId,
-    messageId,
-    enabled,
-    isVisible,
-    markAsRead,
-  ]);
+  }, [conversationId,messageId,enabled,isVisible,markAsRead,]);
 };
 
 export default useActiveConversationRead;

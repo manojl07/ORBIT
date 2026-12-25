@@ -9,6 +9,23 @@ const ApiError = require("../utils/ApiError");
 
 const MAX_MESSAGE_LENGTH = 2000;
 
+
+console.log("MESSAGE MODEL DIAGNOSTIC:", {
+  type: typeof Message,
+  modelName: Message?.modelName,
+  find: typeof Message?.find,
+  resolvedPath: require.resolve("../models/message.model"),
+});
+
+console.log("MESSAGE MODEL CHECK:", {
+  value: Message,
+  type: typeof Message,
+  keys: Object.keys(Message || {}),
+  modelName: Message?.modelName,
+  find: typeof Message?.find,
+  resolvedPath: require.resolve("../models/message.model"),
+});
+
 /* =====================================================
    COMMON HELPERS
 ===================================================== */

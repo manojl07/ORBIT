@@ -29,14 +29,9 @@ const ChatWindow = ({ conversation, onBack }) => {
   const { user } = useAuth();
   const { data: presenceByUser = {} } = usePresence();
 
-  const otherUserId = String(
-    otherUser?._id || otherUser?.id || ""
-  );
+  const otherUserId = String(otherUser?._id || otherUser?.id || "");
 
-  const presenceStatus = otherUserId
-    ? presenceByUser[otherUserId]
-    : undefined;
-
+  const presenceStatus = otherUserId ? presenceByUser[otherUserId] : undefined;
   const [typingUser, setTypingUser] = useState(null);
   const typingTimeoutRef = useRef(null);
 
@@ -53,12 +48,9 @@ const ChatWindow = ({ conversation, onBack }) => {
 
     if (!socket.connected) return;
 
-    socket.emit(
-      "typing:stop",
-      { conversationId: conversation._id },
-      (response) => {
-        console.log("[TYPING] Stop acknowledgement:", response);
-      }
+    socket.emit("typing:stop", { conversationId: conversation._id }, (response) => {
+      console.log("[TYPING] Stop acknowledgement:", response);
+    }
     );
   }, [socket, conversation._id]);
 
@@ -137,21 +129,13 @@ const ChatWindow = ({ conversation, onBack }) => {
     const activeConversationKey = ["activeConversationId"];
     const activeId = String(conversation._id);
 
-    queryClient.setQueryData(
-      activeConversationKey,
-      activeId
-    );
+    queryClient.setQueryData(activeConversationKey, activeId);
 
     return () => {
-      const currentActiveId = queryClient.getQueryData(
-        activeConversationKey
-      );
+      const currentActiveId = queryClient.getQueryData(activeConversationKey);
 
       if (currentActiveId === activeId) {
-        queryClient.setQueryData(
-          activeConversationKey,
-          null
-        );
+        queryClient.setQueryData(activeConversationKey, null);
       }
     };
   }, [conversation._id, queryClient]);
@@ -162,37 +146,15 @@ const ChatWindow = ({ conversation, onBack }) => {
    * ========================================
    */
 
-  const {
-    data,
-    isLoading,
-    isError,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-  } = useMessages(conversation._id);
+  const { data, isLoading, isError, fetchNextPage, hasNextPage, isFetchingNextPage, } = useMessages(conversation._id);
 
   const sendMessage = useSendMessage(user);
 
   const messages = useMemo(() => {
-    const allMessages =
-      data?.pages?.flatMap(
-        (page) => page?.messages ?? []
-      ) ?? [];
+    const allMessages = data?.pages?.flatMap((page) => page?.messages ?? []) ?? [];
+    const uniqueMessages = Array.from(new Map(allMessages.map((message) => [message.clientMessageId || message._id, message,])).values());
 
-    const uniqueMessages = Array.from(
-      new Map(
-        allMessages.map((message) => [
-          message.clientMessageId || message._id,
-          message,
-        ])
-      ).values()
-    );
-
-    return uniqueMessages.sort(
-      (a, b) =>
-        new Date(a.createdAt).getTime() -
-        new Date(b.createdAt).getTime()
-    );
+    return uniqueMessages.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
   }, [data]);
 
   const lastMessage = messages[messages.length - 1];
@@ -205,11 +167,7 @@ const ChatWindow = ({ conversation, onBack }) => {
    * ========================================
    */
 
-  useActiveConversationRead({
-    conversationId: conversation._id,
-    messageId: latestMessage?._id,
-    enabled: !isLoading && !isError,
-  });
+  useActiveConversationRead({ conversationId: conversation._id, messageId: latestMessage?._id, enabled: !isLoading && !isError, });
 
   /*
    * ========================================
@@ -217,24 +175,15 @@ const ChatWindow = ({ conversation, onBack }) => {
    * ========================================
    */
 
-  const otherParticipant = conversation.participants?.find(
-    (participant) => {
-      const participantId =
-        participant.user?._id || participant.user;
-
-      return String(participantId) === String(otherUser?._id);
-    }
+  const otherParticipant = conversation.participants?.find((participant) => {
+    const participantId = participant.user?._id || participant.user;
+    return String(participantId) === String(otherUser?._id);
+  }
   );
 
-  const readMarker =
-    otherParticipant?.lastReadMessage?._id ||
-    otherParticipant?.lastReadMessage ||
-    null;
+  const readMarker = otherParticipant?.lastReadMessage?._id || otherParticipant?.lastReadMessage || null;
 
-  const readMarkerIndex = messages.findIndex(
-    (message) =>
-      String(message._id) === String(readMarker)
-  );
+  const readMarkerIndex = messages.findIndex((message) => String(message._id) === String(readMarker));
 
   let seenMessageId = null;
 
@@ -242,15 +191,9 @@ const ChatWindow = ({ conversation, onBack }) => {
     for (let i = readMarkerIndex; i >= 0; i--) {
       const message = messages[i];
 
-      const senderId =
-        message.sender?._id || message.sender;
+      const senderId = message.sender?._id || message.sender;
 
-      if (
-        String(senderId) ===
-        String(user?.id || user?._id) &&
-        message.status !== "failed" &&
-        !String(message._id).startsWith("optimistic-")
-      ) {
+      if (String(senderId) === String(user?.id || user?._id) && message.status !== "failed" && !String(message._id).startsWith("optimistic-")) {
         seenMessageId = message._id;
         break;
       }
@@ -269,13 +212,8 @@ const ChatWindow = ({ conversation, onBack }) => {
 
     if (!container) return;
 
-    const distanceFromBottom =
-      container.scrollHeight -
-      container.scrollTop -
-      container.clientHeight;
-
-    isNearBottomRef.current =
-      distanceFromBottom <= NEAR_BOTTOM_THRESHOLD;
+    const distanceFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
+    isNearBottomRef.current = distanceFromBottom <= NEAR_BOTTOM_THRESHOLD;
   };
 
   /*
@@ -320,19 +258,13 @@ const ChatWindow = ({ conversation, onBack }) => {
     const conversationId = conversation._id;
 
     const joinConversation = () => {
-      socket.emit("conversation:join", {
-        conversationId,
-      });
+      socket.emit("conversation:join", { conversationId, });
     };
 
     const handleNewMessage = (payload) => {
       const incomingMessage = payload?.message ?? payload;
 
-      if (
-        !incomingMessage ||
-        String(incomingMessage.conversation) !==
-        String(conversationId)
-      ) {
+      if (!incomingMessage || String(incomingMessage.conversation) !== String(conversationId)) {
         return;
       }
 
@@ -341,17 +273,10 @@ const ChatWindow = ({ conversation, onBack }) => {
       queryClient.setQueryData(messageKey, (old) => {
         if (!old?.pages?.length) return old;
 
-        const alreadyExists = old.pages.some((page) =>
-          page.messages?.some(
-            (message) =>
-              String(message._id) ===
-              String(incomingMessage._id) ||
-              (
-                incomingMessage.clientMessageId &&
-                message.clientMessageId ===
-                incomingMessage.clientMessageId
-              )
-          )
+        const alreadyExists = old.pages.some((page) => page.messages?.some(
+          (message) => String(message._id) === String(incomingMessage._id) ||
+            (incomingMessage.clientMessageId && message.clientMessageId === incomingMessage.clientMessageId)
+        )
         );
 
         if (alreadyExists) {
@@ -361,18 +286,10 @@ const ChatWindow = ({ conversation, onBack }) => {
               ...page,
               messages: (page.messages ?? []).map(
                 (message) => {
-                  const isMatch =
-                    String(message._id) ===
-                    String(incomingMessage._id) ||
-                    (
-                      incomingMessage.clientMessageId &&
-                      message.clientMessageId ===
-                      incomingMessage.clientMessageId
-                    );
+                  const isMatch = String(message._id) === String(incomingMessage._id) ||
+                    (incomingMessage.clientMessageId && message.clientMessageId === incomingMessage.clientMessageId);
 
-                  return isMatch
-                    ? incomingMessage
-                    : message;
+                  return isMatch ? incomingMessage : message;
                 }
               ),
             })),
@@ -383,21 +300,13 @@ const ChatWindow = ({ conversation, onBack }) => {
 
         pages[0] = {
           ...pages[0],
-          messages: [
-            ...(pages[0].messages ?? []),
-            incomingMessage,
-          ],
+          messages: [...(pages[0].messages ?? []), incomingMessage,],
         };
 
-        return {
-          ...old,
-          pages,
-        };
+        return { ...old, pages, };
       });
 
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.conversations,
-      });
+      queryClient.invalidateQueries({ queryKey: queryKeys.conversations, });
     };
 
     socket.on("message:new", handleNewMessage);
@@ -412,9 +321,7 @@ const ChatWindow = ({ conversation, onBack }) => {
       socket.off("connect", joinConversation);
 
       if (socket.connected) {
-        socket.emit("conversation:leave", {
-          conversationId,
-        });
+        socket.emit("conversation:leave", { conversationId, });
       }
     };
   }, [conversation._id, socket, queryClient]);
@@ -430,11 +337,7 @@ const ChatWindow = ({ conversation, onBack }) => {
 
     const clientMessageId = crypto.randomUUID();
 
-    sendMessage.mutate({
-      conversationId: conversation._id,
-      clientMessageId,
-      text,
-    });
+    sendMessage.mutate({ conversationId: conversation._id, clientMessageId, text, });
   };
 
   /*
@@ -446,11 +349,7 @@ const ChatWindow = ({ conversation, onBack }) => {
   const handleRetryMessage = (message) => {
     if (!canMessage) return;
 
-    sendMessage.mutate({
-      conversationId: conversation._id,
-      clientMessageId: message.clientMessageId,
-      text: message.text,
-    });
+    sendMessage.mutate({ conversationId: conversation._id, clientMessageId: message.clientMessageId, text: message.text, });
   };
 
   /*
@@ -465,25 +364,15 @@ const ChatWindow = ({ conversation, onBack }) => {
       {/* CHAT HEADER */}
       <header className="flex h-[72px] shrink-0 items-center justify-between border-b border-zinc-800 px-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="Back to conversations"
-            className="rounded-full p-2 text-zinc-400 hover:bg-zinc-900 hover:text-white md:hidden"
-          >
+          <button type="button" onClick={onBack} aria-label="Back to conversations"
+            className="rounded-full p-2 text-zinc-400 hover:bg-zinc-900 hover:text-white md:hidden" >
             <ArrowLeft size={21} />
           </button>
 
-          <img
-            src={otherUser?.profileImg}
-            alt={otherUser?.username || "User"}
-            className="h-10 w-10 shrink-0 rounded-full border border-zinc-800 object-cover"
-          />
+          <img src={otherUser?.profileImg} alt={otherUser?.username || "User"} className="h-10 w-10 shrink-0 rounded-full border border-zinc-800 object-cover" />
 
           <div className="min-w-0">
-            <h2 className="truncate text-sm font-semibold text-white">
-              {otherUser?.username || "Unknown user"}
-            </h2>
+            <h2 className="truncate text-sm font-semibold text-white">{otherUser?.username || "Unknown user"}</h2>
 
             <div className="mt-0.5 h-4">
               {typingUser ? (
@@ -496,111 +385,66 @@ const ChatWindow = ({ conversation, onBack }) => {
                     <span className="h-1 w-1 animate-bounce rounded-full bg-emerald-400" />
                   </span>
                 </p>
-              ) : presenceStatus === true ? (
-                <p className="text-xs text-emerald-400">Online</p>
-              ) : presenceStatus === false ? (
-                <p className="text-xs text-zinc-500">Offline</p>
-              ) : (
-                <p className="text-xs text-zinc-500">
-                  Checking availability...
-                </p>
+              ) : presenceStatus === true ? (<p className="text-xs text-emerald-400">Online</p>
+              ) : presenceStatus === false ? (<p className="text-xs text-zinc-500">Offline</p>
+              ) : (<p className="text-xs text-zinc-500">Checking availability...</p>
               )}
             </div>
           </div>
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
-          <button
-            type="button"
-            aria-label="Voice call"
-            disabled
-            className="rounded-full p-2 text-zinc-500 opacity-50"
-          >
+          <button type="button" aria-label="Voice call" disabled className="rounded-full p-2 text-zinc-500 opacity-50" >
             <Phone size={19} />
           </button>
 
-          <button
-            type="button"
-            aria-label="Video call"
-            disabled
-            className="rounded-full p-2 text-zinc-500 opacity-50"
-          >
+          <button type="button" aria-label="Video call" disabled className="rounded-full p-2 text-zinc-500 opacity-50" >
             <Video size={20} />
           </button>
 
-          <button
-            type="button"
-            aria-label="More options"
-            className="rounded-full p-2 text-zinc-400 transition hover:bg-zinc-900 hover:text-white"
-          >
+          <button type="button" aria-label="More options" className="rounded-full p-2 text-zinc-400 transition hover:bg-zinc-900 hover:text-white" >
             <MoreHorizontal size={21} />
           </button>
         </div>
       </header>
 
       {/* MESSAGE HISTORY */}
-      <div
-        ref={messagesContainerRef}
-        onScroll={handleMessagesScroll}
+      <div ref={messagesContainerRef} onScroll={handleMessagesScroll}
         className="chat-scrollbar flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain px-3 py-5 sm:px-6" >
         {isLoading ? (
           <div className="flex flex-1 items-center justify-center">
             <div className="h-6 w-6 animate-spin rounded-full border-2 border-zinc-700 border-t-white" />
           </div>
         ) : isError ? (
-          <div className="flex flex-1 items-center justify-center text-sm text-zinc-500">
-            Failed to load messages.
-          </div>
-        ) : (
-          <>
-            {hasNextPage && (
-              <div className="mb-5 flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => fetchNextPage()}
-                  disabled={isFetchingNextPage}
-                  className="rounded-full border border-zinc-800 px-4 py-2 text-xs text-zinc-400 transition hover:bg-zinc-900 hover:text-white disabled:opacity-50"
-                >
-                  {isFetchingNextPage
-                    ? "Loading..."
-                    : "Load older messages"}
-                </button>
-              </div>
-            )}
+          <div className="flex flex-1 items-center justify-center text-sm text-zinc-500">Failed to load messages.</div>
+        ) : (<>
+          {hasNextPage && (
+            <div className="mb-5 flex justify-center">
+              <button type="button" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}
+                className="rounded-full border border-zinc-800 px-4 py-2 text-xs text-zinc-400 transition hover:bg-zinc-900 hover:text-white disabled:opacity-50" >
+                {isFetchingNextPage ? "Loading..." : "Load older messages"}
+              </button>
+            </div>
+          )}
 
-            {messages.length === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center text-center">
-                <img
-                  src={otherUser?.profileImg}
-                  alt=""
-                  className="mb-4 h-14 w-14 rounded-full object-cover"
+          {messages.length === 0 ? (
+            <div className="flex flex-1 flex-col items-center justify-center text-center">
+              <img src={otherUser?.profileImg} alt="" className="mb-4 h-14 w-14 rounded-full object-cover" />
+
+              <h3 className="text-sm font-semibold text-white">{otherUser?.username}</h3>
+
+              <p className="mt-2 text-xs text-zinc-500">This is the beginning of your conversation.</p>
+            </div>
+          ) : (
+            <div className="mt-auto flex flex-col gap-3">
+              {messages.map((message) => (
+                <MessageBubble key={message.clientMessageId || message._id} message={message} otherUser={otherUser} onRetry={handleRetryMessage}
+                  isSeen={String(message._id) === String(seenMessageId)}
                 />
-
-                <h3 className="text-sm font-semibold text-white">
-                  {otherUser?.username}
-                </h3>
-
-                <p className="mt-2 text-xs text-zinc-500">
-                  This is the beginning of your conversation.
-                </p>
-              </div>
-            ) : (
-              <div className="mt-auto flex flex-col gap-3">
-                {messages.map((message) => (
-                  <MessageBubble
-                    key={message.clientMessageId || message._id}
-                    message={message}
-                    otherUser={otherUser}
-                    onRetry={handleRetryMessage}
-                    isSeen={
-                      String(message._id) ===
-                      String(seenMessageId)
-                    }
-                  />
-                ))}
-              </div>
-            )}
-          </>
+              ))}
+            </div>
+          )}
+        </>
         )}
       </div>
 

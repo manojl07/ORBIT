@@ -5,7 +5,7 @@ const FollowTextButton = ({ user, profileUserId }) => {
 
   return (
     <button type="button" onClick={(e) => { e.stopPropagation(); toggleFollow(); }} disabled={isPending} 
-    className={`text-sm font-semibold transition disabled:opacity-60 ${isFollowing 
+    className={`text-xs text-zinc-400 sm:text-sm transition disabled:opacity-60 ${isFollowing 
       ? "text-zinc-400 hover:text-red-500" 
       : "text-blue-500 hover:text-blue-400"}`}>
       {isPending ? "..." : isFollowing ? "Following" : "Follow"}

@@ -1,38 +1,30 @@
+
 import React, { useRef, useState } from "react";
-import { useMutation, useQueryClient, } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 
-import { createComment, } from "../../api/comment.api";
-import { useAuth, } from "../../hooks/useAuth";
+import { createComment } from "../../api/comment.api";
+import { useAuth } from "../../hooks/useAuth";
 import { queryKeys } from "../../constants/queryKey";
 
 import ButtonSpinner from "../ui/ButtonSpinner";
 
-
-const CommentInput = ({ postId, queryKey, onCommentCreated, }) => {
-
+const CommentInput = ({ postId, queryKey, onCommentCreated }) => {
   const [content, setContent] = useState("");
 
   const { user } = useAuth();
-
   const queryClient = useQueryClient();
-
   const submitLockRef = useRef(false);
-
-
 
   const createMutation = useMutation({
     mutationFn: createComment,
 
-    // Add a temporary comment immediately.
     onMutate: async (newComment) => {
       await queryClient.cancelQueries({ queryKey });
 
-      const previousComments =
-        queryClient.getQueryData(queryKey);
+      const previousComments = queryClient.getQueryData(queryKey);
 
-      const tempId =
-        `temp - ${Date.now()} -${Math.random()} `;
+      const tempId = `temp-${Date.now()}-${Math.random()}`;
 
       const optimisticComment = {
         id: tempId,
@@ -46,9 +38,7 @@ const CommentInput = ({ postId, queryKey, onCommentCreated, }) => {
       };
 
       queryClient.setQueryData(queryKey, (oldData) => {
-        if (!Array.isArray(oldData?.data)) {
-          return oldData;
-        }
+        if (!Array.isArray(oldData?.data)) return oldData;
 
         return {
           ...oldData,
@@ -59,29 +49,22 @@ const CommentInput = ({ postId, queryKey, onCommentCreated, }) => {
       return { previousComments, tempId };
     },
 
-    // Replace the temporary entry with the persisted comment.
     onSuccess: (response, _variables, context) => {
       setContent("");
 
       const createdComment = response?.data;
 
       queryClient.setQueryData(queryKey, (oldData) => {
-        if (!Array.isArray(oldData?.data)) {
-          return oldData;
-        }
+        if (!Array.isArray(oldData?.data)) return oldData;
 
-        const withoutTemporaryComment =
-          oldData.data.filter(
-            (comment) =>
-              String(comment.id) !== String(context?.tempId)
-          );
+        const withoutTemporaryComment = oldData.data.filter(
+          (comment) => String(comment.id) !== String(context?.tempId)
+        );
 
-        // Avoid adding the same server comment twice.
         if (
           !createdComment?.id ||
           withoutTemporaryComment.some(
-            (comment) =>
-              String(comment.id) === String(createdComment.id)
+            (comment) => String(comment.id) === String(createdComment.id)
           )
         ) {
           return {
@@ -92,115 +75,113 @@ const CommentInput = ({ postId, queryKey, onCommentCreated, }) => {
 
         return {
           ...oldData,
-          data: [
-            createdComment,
-            ...withoutTemporaryComment,
-          ],
+          data: [createdComment, ...withoutTemporaryComment],
         };
       });
 
       onCommentCreated?.();
     },
 
-    // Restore the cache if creation fails.
     onError: (error, _variables, context) => {
       if (context?.previousComments !== undefined) {
-        queryClient.setQueryData(
-          queryKey,
-          context.previousComments
-        );
+        queryClient.setQueryData(queryKey, context.previousComments);
       }
 
       toast.error(
-        error?.response?.data?.message ||
-        "Failed to post comment"
+        error?.response?.data?.message || "Failed to post comment"
       );
     },
 
-    // Reconcile the comments and post counters with the backend.
- onSettled: async () => {
-  try {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey }),
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.feed,
-      }),
-      queryClient.invalidateQueries({
-        queryKey: ["user-posts"],
-      }),
-      queryClient.invalidateQueries({
-        queryKey: ["commented-posts"],
-      }),
-    ]);
-  } finally {
-    submitLockRef.current = false;
-  }
-},
+    onSettled: async () => {
+      try {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.feed }),
+          queryClient.invalidateQueries({ queryKey: ["user-posts"] }),
+          queryClient.invalidateQueries({ queryKey: ["commented-posts"] }),
+        ]);
+      } finally {
+        submitLockRef.current = false;
+      }
+    },
   });
-  // ========================================
-  // SUBMIT
-  // ========================================
 
-const handleSubmit = () => {
-  const trimmedContent = content.trim();
+  const handleSubmit = () => {
+    const trimmedContent = content.trim();
 
-  if (
-    !trimmedContent ||
-    submitLockRef.current ||
-    createMutation.isPending
-  ) {
-    return;
-  }
+    if (
+      !trimmedContent ||
+      submitLockRef.current ||
+      createMutation.isPending
+    ) {
+      return;
+    }
 
-  // Synchronous lock: blocks repeated events before re-render.
-  submitLockRef.current = true;
+    submitLockRef.current = true;
 
-  createMutation.mutate({
-    postId,
-    content: trimmedContent,
-  });
-};
-
+    createMutation.mutate({
+      postId,
+      content: trimmedContent,
+    });
+  };
 
   return (
-    <div className="p-4 flex gap-2">
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        handleSubmit();
+      }}
+      className="
+        flex w-full min-w-0 items-center gap-2
+        p-2 sm:gap-2.5 sm:p-3
+      "
+    >
+      {/* INPUT */}
 
       <input
         type="text"
         value={content}
         disabled={createMutation.isPending}
-        onChange={(e) => setContent(e.target.value)}
+        onChange={(event) => setContent(event.target.value)}
         placeholder="Add a comment..."
-        className="flex-1 bg-zinc-800 text-white rounded-lg p-3 outline-none disabled:opacity-60"
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            handleSubmit();
-          }
-        }}
+        aria-label="Write a comment"
+        className="
+          h-9 min-w-0 flex-1
+          rounded-lg bg-zinc-800
+          px-2.5 text-xs text-white
+          outline-none placeholder:text-zinc-400
+          focus:ring-1 focus:ring-zinc-600
+          disabled:opacity-60
+          sm:h-11 sm:px-3 sm:text-sm
+        "
       />
 
+      {/* POST BUTTON */}
+
       <button
-        onClick={handleSubmit}
+        type="submit"
         disabled={
           createMutation.isPending ||
           !content.trim()
         }
-        className="min-w-27.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg px-4 text-white flex items-center justify-center gap-2 transition"
+        className="
+          flex h-9 w-[64px] shrink-0
+          items-center justify-center gap-1
+          rounded-lg bg-blue-600
+          px-2 text-xs font-medium text-white
+          transition hover:bg-blue-500
+          disabled:cursor-not-allowed disabled:opacity-50
+          sm:h-11 sm:w-[88px] sm:px-3 sm:text-sm
+        "
       >
         {createMutation.isPending ? (
-          <>
-            <ButtonSpinner size={16} />
-            Posting...
-          </>
+          <ButtonSpinner size={14} />
         ) : (
           "Post"
         )}
       </button>
-
-    </div>
+    </form>
   );
 };
-
 
 export default CommentInput;

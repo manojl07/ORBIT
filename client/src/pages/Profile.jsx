@@ -67,41 +67,59 @@ const Profile = () => {
   /*==================================================
   UI
   ==================================================*/
-  return (
-    <div className="min-h-screen bg-black">
-      <div className="mx-auto w-full max-w-5xl">
-        {/* PROFILE HEADER */}
-        <ProfileHeader user={profileUser} isOwnProfile={String(profileId) === String(user.id)} onEditProfile={() => setIsEditOpen(true)} />
-        {/* POSTS */}
-        <ProfilePostsGrid
-          posts={posts}
-          onPostClick={(post) => {
-            const postId = post._id ?? post.id;
-            navigate(`/posts/${postId}`, {
-              state: {
-                from: window.location.pathname,
-              },
-            });
-          }}
+ 
+return (
+  <div className="min-h-screen w-full overflow-x-clip bg-black">
+    <div className="mx-auto w-full max-w-5xl px-0 sm:px-4 lg:px-6">
+
+      {/* PROFILE HEADER */}
+      <ProfileHeader
+        user={profileUser}
+        isOwnProfile={String(profileId) === String(user.id)}
+        onEditProfile={() => setIsEditOpen(true)}
+      />
+
+      {/* POSTS */}
+      <ProfilePostsGrid
+        posts={posts}
+        onPostClick={(post) => {
+          const postId = post._id ?? post.id;
+
+          navigate(`/posts/${postId}`, {
+            state: {
+              from: window.location.pathname,
+            },
+          });
+        }}
+      />
+
+      {hasNextPage && (
+        <FeedEndTrigger
+          fetchNextPage={fetchNextPage}
+          hasNextPage={hasNextPage}
+          isFetchingNextPage={isFetchingNextPage}
         />
+      )}
 
-        {hasNextPage && (
-          <FeedEndTrigger fetchNextPage={fetchNextPage} hasNextPage={hasNextPage} isFetchingNextPage={isFetchingNextPage} />
-        )}
+      {isFetchingNextPage && (
+        <p className="py-6 text-center text-zinc-500">
+          Loading more posts...
+        </p>
+      )}
 
-        {isFetchingNextPage && (
-          <p className="text-center text-zinc-500 py-6">Loading more posts...</p>
-        )}
+      {!hasNextPage && posts.length > 0 && <PostsEndState />}
 
-        {!hasNextPage && posts.length > 0 && (
-          <PostsEndState />
-        )}
+      {/* EDIT PROFILE */}
+      <EditProfileModal
+        isOpen={isEditOpen}
+        onClose={() => setIsEditOpen(false)}
+        user={profileUser}
+      />
 
-        {/* EDIT PROFILE */}
-        <EditProfileModal isOpen={isEditOpen} onClose={() => setIsEditOpen(false)} user={profileUser} />
-      </div>
     </div>
-  );
+  </div>
+);
+
 };
 
 export default Profile;

@@ -65,7 +65,7 @@ const PostCard = ({ post }) => {
           <img src={post.user?.profileImg} alt={post.user?.username || ""} className="h-8 w-8 shrink-0 rounded-full object-cover" />
 
           <span className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate text-sm font-semibold text-white">{post.user?.username}</span>
+            <span className="truncate text-xs font-semibold text-white sm:text-sm">{post.user?.username}</span>
             {post.user?.isVerified && (<VerifiedBadge size={15} />)}
           </span>
         </button>
@@ -105,8 +105,8 @@ const PostCard = ({ post }) => {
         <PostActions post={post} queryKey={queryKeys.feed} onCommentClick={() => setIsCommentOpen(true)} />
 
         {post.caption && (
-          <p className="mt-3 text-sm text-zinc-300">
-            <button type="button" onClick={handleProfileClick} className="mr-2 inline-flex items-center gap-1 font-semibold text-white transition hover:text-zinc-300" >
+          <p className="text-xs leading-[1.55] text-zinc-300 sm:text-sm sm:leading-6">
+            <button type="button" onClick={handleProfileClick} className="mr-1.5 text-xs font-semibold text-white sm:text-sm transition hover:text-zinc-300" >
               {post.user?.username}
               {post.user?.isVerified && (<VerifiedBadge size={13} />)}
             </button>
@@ -121,7 +121,7 @@ const PostCard = ({ post }) => {
           </button>
         )}
 
-        <p className="mt-2 text-[10px] uppercase tracking-widest text-zinc-600">
+        <p className="mt-1.5 text-[9px] uppercase tracking-wider text-zinc-600 sm:text-[10px]">
           {new Date(post.createdAt).toLocaleDateString("en-US",
             {
               month: "short",

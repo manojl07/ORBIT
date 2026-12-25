@@ -1,19 +1,14 @@
+
 import React, { useEffect } from "react";
 
 import CommentList from "./CommentList";
 import CommentInput from "./CommentInput";
 
-const CommentModal = ({
-  isOpen,
-  onClose,
-  post,
-}) => {
-
+const CommentModal = ({ isOpen, onClose, post }) => {
   useEffect(() => {
     if (!isOpen) return;
 
-    const previousOverflow =
-      document.body.style.overflow;
+    const previousOverflow = document.body.style.overflow;
 
     document.body.style.overflow = "hidden";
 
@@ -23,77 +18,114 @@ const CommentModal = ({
       }
     };
 
-    window.addEventListener(
-      "keydown",
-      handleKeyDown
-    );
+    window.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      document.body.style.overflow =
-        previousOverflow;
-
-      window.removeEventListener(
-        "keydown",
-        handleKeyDown
-      );
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen, onClose]);
 
-  if (!isOpen || !post) {
-    return null;
-  }
+  if (!isOpen || !post) return null;
 
-  const postId =
-    post._id ??
-    post.id;
+  const postId = post._id ?? post.id;
+
+  const commentsQueryKey = ["comments", postId];
 
   return (
     <div
-      className="fixed inset-0 z-[200] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
-      onClick={onClose} >
+      className="
+        fixed inset-0 z-200
+        flex items-center justify-center
+        bg-black/70 backdrop-blur-sm
+        p-3 sm:p-4
+      "
+      onClick={onClose}
+    >
+      {/* MODAL */}
 
-      <div onClick={(event) => event.stopPropagation() }
-        className="w-full max-w-lg max-h-[85dvh] flex flex-col rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl overflow-hidden" >
-
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="comments-modal-title"
+        onClick={(event) => event.stopPropagation()}
+        className="
+          flex min-h-0
+          w-full
+          max-w-[min(28rem,calc(100vw-1.5rem))]
+          max-h-[calc(100dvh-1.5rem)]
+          flex-col
+          overflow-hidden
+          rounded-xl sm:rounded-2xl
+          border border-zinc-800
+          bg-zinc-950
+          shadow-2xl
+        "
+      >
         {/* HEADER */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800 shrink-0" >
-          <h2 className="text-white font-semibold">Comments</h2>
 
-          <button type="button" onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-800 hover:text-white transition" > ✕ </button>
+        <div
+          className="
+            flex shrink-0 items-center justify-between
+            border-b border-zinc-800
+            px-3 py-2.5
+            sm:px-4 sm:py-3
+          "
+        >
+          <h2
+            id="comments-modal-title"
+            className="text-sm font-semibold text-white sm:text-base"
+          >
+            Comments
+          </h2>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close comments"
+            className="
+              flex h-8 w-8 items-center justify-center
+              rounded-full text-zinc-400
+              transition hover:bg-zinc-800 hover:text-white
+            "
+          >
+            <span className="text-xl leading-none">×</span>
+          </button>
         </div>
-
 
         {/* COMMENT LIST */}
 
         <div
           className="
-            flex-1
-            min-h-0
-            overflow-y-auto
+            instagram-scroll
+            min-h-0 min-w-0
+            flex-1 overflow-x-hidden overflow-y-auto
+            overscroll-contain
           "
         >
           <CommentList
             postId={postId}
-            queryKey={[
-              "comments",
-              postId,
-            ]}
+            queryKey={commentsQueryKey}
           />
         </div>
 
-
         {/* COMMENT INPUT */}
 
-        <CommentInput
-          postId={postId}
-          queryKey={[
-            "comments",
-            postId,
-          ]}
-        />
-
+        <div
+          className="
+            w-full min-w-0 shrink-0
+            overflow-hidden
+            border-t border-zinc-800
+            *:min-w-0
+            **:max-w-full
+          "
+        >
+          <CommentInput
+            postId={postId}
+            queryKey={commentsQueryKey}
+          />
+        </div>
       </div>
-
     </div>
   );
 };

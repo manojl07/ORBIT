@@ -1,16 +1,63 @@
-import { useQuery } from '@tanstack/react-query'
-import { getFollowers } from '../api/user.api'
 
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import toast from "react-hot-toast";
 
-const useFollowers = (userId, enabled = true) => {
-  return useQuery({
-    queryKey: ["followers", userId],
-    queryFn: () => getFollowers(userId),
-    enabled: enabled && !!userId,
-    staleTime: 1000 * 60 * 5,
-  })
-}
+import { toggleFollow } from "../api/user.api";
 
-export default useFollowers;
+const useFollow = (user, profileUserId) => {
+  const queryClient = useQueryClient();
 
+  const targetUserId = user?._id ?? user?.id;
 
+  const mutation = useMutation({
+    mutationFn: () => {
+      if (!targetUserId) {
+        throw new Error("User ID is missing");
+      }
+
+      return toggleFollow(targetUserId);
+    },
+
+    onSuccess: async (response) => {
+      const invalidations = [
+        queryClient.invalidateQueries({
+          queryKey: ["user-profile", targetUserId],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["feed"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["user-posts"],
+        }),
+      ];
+
+      if (profileUserId) {
+        invalidations.push(
+          queryClient.invalidateQueries({queryKey: ["followers", profileUserId],}),
+          queryClient.invalidateQueries({queryKey: ["following", profileUserId],})
+        );
+      }
+
+      await Promise.all(invalidations);
+
+      toast.success(response?.message || "Follow updated");
+    },
+
+    onError: (error) => {
+      console.error("Follow toggle failed:", error);
+
+      toast.error(
+        error?.response?.data?.message ||
+        "Failed to update follow"
+      );
+    },
+  });
+
+  return {
+    toggleFollow: mutation.mutate,
+    isPending: mutation.isPending,
+    isFollowing: Boolean(user?.isFollowing),
+  };
+};
+
+export default useFollow;

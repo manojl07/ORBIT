@@ -12,10 +12,7 @@ export const getConversations = async () => {
 
 // Get an existing direct conversation or create one.
 export const getOrCreateDirectConversation = async (userId) => {
-  const { data } = await API.post(
-    `/conversations/direct/${userId}`
-  );
-
+  const { data } = await API.post(`/conversations/direct/${userId}`);
   return data.data;
 };
 
@@ -24,22 +21,14 @@ export const getOrCreateDirectConversation = async (userId) => {
 ========================================= */
 
 // Fetch one page of conversation history.
-export const getMessages = async ({
-  conversationId,
-  cursor = null,
-  limit = 30,
-}) => {
+export const getMessages = async ({conversationId,cursor = null,limit = 30,}) => {
   const params = { limit };
 
   if (cursor) {
     params.cursor = cursor;
   }
 
-  const { data } = await API.get(
-    `/conversations/${conversationId}/messages`,
-    { params }
-  );
-
+  const { data } = await API.get(`/conversations/${conversationId}/messages`,{ params });
   return data.data;
 };
 
@@ -47,14 +36,7 @@ export const getMessages = async ({
    READ STATE
 ========================================= */
 
-export const markConversationAsRead = async ({
-  conversationId,
-  messageId,
-}) => {
-  const { data } = await API.patch(
-    `/conversations/${conversationId}/read`,
-    { messageId }
-  );
-
+export const markConversationAsRead = async ({conversationId,messageId,}) => {
+  const { data } = await API.patch(`/conversations/${conversationId}/read`,{ messageId });
   return data.data;
 };

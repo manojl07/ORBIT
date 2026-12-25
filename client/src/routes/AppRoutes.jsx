@@ -17,6 +17,7 @@ import MainLayout from "../layouts/MainLayout";
 
 import { Route, Routes } from "react-router-dom";
 import PostDetail from "../pages/PostDetail";
+import Notifications from "../pages/Notifications";
 
 const AppRoutes = () => {
   return (
@@ -52,6 +53,8 @@ const AppRoutes = () => {
       <Route path="/messages/:conversationId" element={<ProtectedRoute><MainLayout><Messages /></MainLayout></ProtectedRoute>} />
 
       <Route path="/posts/:postId" element={<ProtectedRoute><MainLayout><PostDetail /></MainLayout></ProtectedRoute>} />
+
+      <Route path="/notifications" element={<ProtectedRoute><MainLayout><Notifications /></MainLayout></ProtectedRoute>} />
     </Routes>
   );
 };
